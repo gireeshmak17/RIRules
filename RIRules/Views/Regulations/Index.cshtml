@@ -1,0 +1,46 @@
+﻿@model RIRules.Models.RegulationsViewModel
+@{
+    ViewData["Title"] = "Search";
+}
+
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <h3 class="mb-3">Search Rhode Island Regulations</h3>
+
+        <form asp-action="Index" method="post" class="card p-3 shadow-sm">
+            @Html.AntiForgeryToken()
+
+            <div class="mb-3">
+                <label asp-for="Type" class="form-label"></label>
+                <select class="form-select" asp-for="Type">
+                    <option value="active">active</option>
+                    <option value="proposed">proposed</option>
+                    <option value="emergency">emergency</option>
+                    <option value="inactive">inactive</option>
+                </select>
+                <span asp-validation-for="Type" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="OrganizationId" class="form-label"></label>
+                <input class="form-control" asp-for="OrganizationId" />
+                <span asp-validation-for="OrganizationId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Keyword" class="form-label"></label>
+                <input class="form-control" asp-for="Keyword" />
+                <span asp-validation-for="Keyword" class="text-danger"></span>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button class="btn btn-primary" type="submit">Search</button>
+                <a asp-controller="Favorites" asp-action="Index" class="btn btn-outline-secondary">View Favorites</a>
+            </div>
+        </form>
+
+        @section Scripts {
+            <partial name="_ValidationScriptsPartial" />
+        }
+    </div>
+</div>

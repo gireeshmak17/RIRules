@@ -1,0 +1,15 @@
+# Build artifacts
+bin/
+obj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Publish files
+*.publish.xml
+
+# Secrets (keep base config if you want)
+appsettings.*.json
+!appsettings.json

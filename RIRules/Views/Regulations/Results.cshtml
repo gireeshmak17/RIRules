@@ -1,0 +1,66 @@
+﻿@model RIRules.Models.RegulationsSearchResultVm
+@{
+    ViewData["Title"] = "Results";
+}
+
+<div class="container py-4">
+    <h3 class="mb-3">Results</h3>
+
+    <p class="text-muted">
+        <strong>Type:</strong> @Model.Input.Type |
+        <strong>Org:</strong> @Model.Input.OrganizationId
+        @if (!string.IsNullOrWhiteSpace(Model.Input.Keyword))
+        {
+            <text>| <strong>Keyword:</strong> @Model.Input.Keyword</text>
+        }
+    </p>
+
+    @if (Model.Results?.Any() == true)
+    {
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Title</th>
+                        <th>Organization</th>
+                        <th>Website</th>
+                        <th>Chapter</th>
+                        <th>Subchapter</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Results)
+                    {
+                        <tr>
+                            <td>@r.Title</td>
+                            <td>@r.OrganizationName</td>
+                            <td>@r.OrganizationWebsite</td>
+                            <td>@r.Chapter - @r.ChapterName</td>
+                            <td>@r.Subchapter - @r.SubchapterName</td>
+                            <td class="text-end">
+                                <form asp-controller="Regulations" asp-action="SaveFavorite" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="RegulationId" value="@r.RegulationId" />
+                                    <input type="hidden" name="Title" value="@r.Title" />
+                                    <input type="hidden" name="OrganizationName" value="@r.OrganizationName" />
+                                    <input type="hidden" name="OrganizationWebsite" value="@r.OrganizationWebsite" />
+                                    <input type="hidden" name="Chapter" value="@r.Chapter" />
+                                    <input type="hidden" name="ChapterName" value="@r.ChapterName" />
+                                    <input type="hidden" name="Subchapter" value="@r.Subchapter" />
+                                    <input type="hidden" name="SubchapterName" value="@r.SubchapterName" />
+                                    <input type="hidden" name="OrganizationId" value="@Model.Input.OrganizationId" />
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Save</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">No results returned.</div>
+    }
+</div>
