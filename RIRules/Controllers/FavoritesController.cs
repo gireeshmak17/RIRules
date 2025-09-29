@@ -1,47 +1,46 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using RIRules.Data;
+using RIRules.Models;
+using RIRules.Services;
 
 namespace RIRules.Controllers
 {
     public class FavoritesController : Controller
     {
-        private readonly AppDbContext _db;
+        private readonly FavoritesStore _favorites;
         private readonly ILogger<FavoritesController> _logger;
 
-        public FavoritesController(AppDbContext db, ILogger<FavoritesController> logger)
+        public FavoritesController(FavoritesStore favorites, ILogger<FavoritesController> logger)
         {
-            _db = db;
+            _favorites = favorites;
             _logger = logger;
         }
 
         // List all favorites
-        public async Task<IActionResult> Index()
+        public IActionResult Index()
         {
-            var items = await _db.Favorites
+            var items = _favorites.GetAll()
                 .OrderByDescending(f => f.SavedAtUtc)
-                .ToListAsync();
+                .ToList();
 
             return View(items);
         }
 
-        // Delete a favorite
+        // Delete a favorite by RegulationId
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Delete(int id)
+        public IActionResult Delete(string regulationId)
         {
-            var fav = await _db.Favorites.FindAsync(id);
+            var fav = _favorites.GetAll().FirstOrDefault(f => f.RegulationId == regulationId);
             if (fav != null)
             {
-                _db.Favorites.Remove(fav);
-                await _db.SaveChangesAsync();
+                _favorites.Remove(regulationId);
 
-                _logger.LogInformation("Deleted favorite with Id={Id}, Title={Title}", fav.Id, fav.Title);
+                _logger.LogInformation("Deleted favorite RegulationId={Id}, Title={Title}", fav.RegulationId, fav.Title);
                 TempData["success"] = $"Favorite \"{fav.Title}\" deleted successfully.";
             }
             else
             {
-                _logger.LogWarning("Attempted to delete non-existent favorite Id={Id}", id);
+                _logger.LogWarning("Attempted to delete non-existent favorite RegulationId={Id}", regulationId);
                 TempData["error"] = "Favorite not found.";
             }
 

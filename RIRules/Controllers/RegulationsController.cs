@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using RIRules.Data;
 using RIRules.Models;
 using RIRules.Services;
 
@@ -8,43 +7,38 @@ namespace RIRules.Controllers
     public class RegulationsController : Controller
     {
         private readonly IRegulationsService _svc;
-        private readonly AppDbContext _db;
+        private readonly FavoritesStore _favorites;
         private readonly ILogger<RegulationsController> _logger;
 
         public RegulationsController(
             IRegulationsService svc,
-            AppDbContext db,
+            FavoritesStore favorites,
             ILogger<RegulationsController> logger)
         {
             _svc = svc;
-            _db = db;
+            _favorites = favorites;
             _logger = logger;
         }
 
-        
         [HttpGet]
         public IActionResult Index()
         {
-            
             return View(new RegulationsViewModel
             {
                 Type = "active",
-                OrganizationId = 108 
+                OrganizationId = 108
             });
         }
 
-        
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult Index(RegulationsViewModel model)
         {
             if (!ModelState.IsValid)
             {
-                // validation failed → return same view with errors
                 return View(model);
             }
 
-            // If valid, redirect to Search action
             return RedirectToAction("Search", new
             {
                 type = model.Type,
@@ -53,7 +47,7 @@ namespace RIRules.Controllers
             });
         }
 
-        // Actual search execution (calls API & logs)
+        // Executes search by calling API
         [HttpGet]
         public async Task<IActionResult> Search(string type, int orgId, string? keyword)
         {
@@ -66,17 +60,6 @@ namespace RIRules.Controllers
 
             try
             {
-                // Save search log
-                _db.SearchLogs.Add(new SearchLog
-                {
-                    Type = input.Type,
-                    OrganizationId = input.OrganizationId,
-                    Keyword = input.Keyword,
-                    SearchedAtUtc = DateTime.UtcNow
-                });
-                await _db.SaveChangesAsync();
-
-                // Perform search
                 var results = await _svc.SearchAsync(input);
                 var vm = new RegulationsSearchResultVm
                 {
@@ -96,10 +79,10 @@ namespace RIRules.Controllers
             }
         }
 
-        // Save regulation as favorite
+        // Save regulation as favorite (in memory)
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SaveFavorite(FavoriteRegulation fav)
+        public IActionResult SaveFavorite(FavoriteRegulation fav)
         {
             if (string.IsNullOrWhiteSpace(fav.RegulationId))
             {
@@ -110,8 +93,7 @@ namespace RIRules.Controllers
             try
             {
                 fav.SavedAtUtc = DateTime.UtcNow;
-                _db.Favorites.Add(fav);
-                await _db.SaveChangesAsync();
+                _favorites.Add(fav);
 
                 _logger.LogInformation(
                     "Saved favorite RegulationId={RegulationId}, Title={Title}, OrgId={OrgId}",

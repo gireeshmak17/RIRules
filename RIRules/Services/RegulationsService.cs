@@ -1,5 +1,5 @@
 ﻿using System.Text.Json;
-using HtmlAgilityPack; 
+using HtmlAgilityPack;
 using RIRules.Models;
 
 namespace RIRules.Services
@@ -7,23 +7,20 @@ namespace RIRules.Services
     public class RegulationsService : IRegulationsService
     {
         private readonly HttpClient _http;
+
         public RegulationsService(HttpClient http) => _http = http;
 
         public async Task<List<RegulationResultVm>> SearchAsync(RegulationSearchInput input, CancellationToken ct = default)
         {
             var list = new List<RegulationResultVm>();
 
-            
+            // If keyword exists → HTML fallback (since API doesn’t support keyword search well)
             if (!string.IsNullOrWhiteSpace(input.Keyword))
             {
-                Console.WriteLine("Keyword detected skipping JSON API and using HTML fallback");
                 return await FallbackHtmlSearchAsync(input, ct);
             }
 
-            
             var basePath = $"regulations/api_get_rules_by_org_id_and_keyword/{input.Type}/{input.OrganizationId}";
-
-            Console.WriteLine("Requesting API: " + _http.BaseAddress + basePath);
 
             try
             {
@@ -31,14 +28,12 @@ namespace RIRules.Services
                 req.Headers.Accept.ParseAdd("application/json");
 
                 using var res = await _http.SendAsync(req, ct);
-                var body = await res.Content.ReadAsStringAsync(ct);
+                res.EnsureSuccessStatusCode();
 
-                Console.WriteLine("RAW response snippet:");
-                Console.WriteLine(body.Substring(0, Math.Min(800, body.Length)));
+                var body = await res.Content.ReadAsStringAsync(ct);
 
                 if (res.Content.Headers.ContentType?.MediaType == "application/json")
                 {
-                    
                     using var doc = JsonDocument.Parse(body);
                     if (doc.RootElement.ValueKind == JsonValueKind.Array)
                     {
@@ -51,23 +46,20 @@ namespace RIRules.Services
                 }
                 else
                 {
-                    Console.WriteLine(" API returned non-JSON. Falling back to HTML parsing...");
+                    // Non-JSON → fallback to scraping
                     return await FallbackHtmlSearchAsync(input, ct);
                 }
             }
-            catch (Exception ex)
+            catch
             {
-                Console.WriteLine(" API call failed: " + ex.Message);
+                // API failed → fallback to HTML scraping
                 return await FallbackHtmlSearchAsync(input, ct);
             }
         }
 
-        
         private static RegulationResultVm ParseJsonElement(JsonElement el)
         {
             string id = Get(el, "id", "ruleId", "RuleId");
-
-            
             if (string.IsNullOrWhiteSpace(id))
             {
                 id = Guid.NewGuid().ToString();
@@ -94,23 +86,19 @@ namespace RIRules.Services
             };
         }
 
-        
         private async Task<List<RegulationResultVm>> FallbackHtmlSearchAsync(RegulationSearchInput input, CancellationToken ct)
         {
             var url = $"https://rules.sos.ri.gov/regulations/index/{input.Type}?agencies={input.OrganizationId}";
             if (!string.IsNullOrWhiteSpace(input.Keyword))
                 url += $"&keywords={Uri.EscapeDataString(input.Keyword)}";
 
-            Console.WriteLine("Scraping HTML fallback: " + url);
-
             var html = await _http.GetStringAsync(url, ct);
             var doc = new HtmlDocument();
             doc.LoadHtml(html);
 
             var results = new List<RegulationResultVm>();
-
-            
             var nodes = doc.DocumentNode.SelectNodes("//a[contains(., 'View Regulation')]");
+
             if (nodes != null)
             {
                 foreach (var link in nodes)
@@ -119,19 +107,11 @@ namespace RIRules.Services
 
                     results.Add(new RegulationResultVm
                     {
-                        RegulationId = Guid.NewGuid().ToString(), 
+                        RegulationId = Guid.NewGuid().ToString(),
                         Title = ExtractTitle(parentText),
                         Url = link.GetAttributeValue("href", ""),
                         Agency = "",
-                        Citation = ExtractRicr(parentText),
-
-                        
-                        OrganizationName = null,
-                        OrganizationWebsite = null,
-                        Chapter = null,
-                        ChapterName = null,
-                        Subchapter = null,
-                        SubchapterName = null
+                        Citation = ExtractRicr(parentText)
                     });
                 }
             }
@@ -139,7 +119,6 @@ namespace RIRules.Services
             return results;
         }
 
-        
         private static string ExtractTitle(string text)
         {
             var lines = text.Split('\n')

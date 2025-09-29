@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore;
-using RIRules.Data;
 using RIRules.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,13 +5,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Logging.SetMinimumLevel(LogLevel.Debug);
+builder.Services.AddSingleton<FavoritesStore>();
+
 
 // MVC
 builder.Services.AddControllersWithViews();
-
-// EF Core (SQL Server LocalDB)
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // HTTP client for the RI API
 builder.Services.AddHttpClient<IRegulationsService, RegulationsService>(http =>

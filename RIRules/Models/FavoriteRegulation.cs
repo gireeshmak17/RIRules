@@ -1,16 +1,10 @@
 ﻿using System;
-using System.ComponentModel.DataAnnotations;
 
 namespace RIRules.Models
 {
     public class FavoriteRegulation
     {
-        public int Id { get; set; }
-
-        [Required]
         public string RegulationId { get; set; } = "";
-
-        [Required]
         public string Title { get; set; } = "";
 
         public string? Agency { get; set; }
